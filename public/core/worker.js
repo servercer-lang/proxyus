@@ -1,6 +1,6 @@
-importScripts("/uv/uv.bundle.js");
-importScripts("/uv/uv.config.js");
-importScripts("/uv/uv.sw.js");
+importScripts("/core/uv.bundle.js");
+importScripts("/core/config.js");
+importScripts("/core/uv.sw.js");
 
 const uv = new UVServiceWorker();
 

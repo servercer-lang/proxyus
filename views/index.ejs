@@ -3,14 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nebula Proxy</title>
-  <script src="/baremux/index.js"></script>
-  <script src="/uv/uv.bundle.js"></script>
-  <script src="/uv/uv.config.js"></script>
+  <title>Classes | Study Portal</title>
+  <link rel="icon" href="https://ssl.gstatic.com/classroom/favicon.png" />
+  <script src="/mux/index.js"></script>
+  <script src="/core/uv.bundle.js"></script>
+  <script src="/core/config.js"></script>
   <style>
     :root {
       --bg-deep: #060b19;
-      --bg-panel: rgba(15, 23, 42, 0.72);
+      --bg-panel: rgba(15, 23, 42, 0.78);
       --border-glass: rgba(96, 165, 250, 0.22);
       --accent: #3b82f6;
       --accent-glow: rgba(59, 130, 246, 0.45);
@@ -30,7 +31,6 @@
       flex-direction: column;
     }
 
-    /* Top Browser Bar */
     .topbar {
       display: flex;
       align-items: center;
@@ -46,13 +46,16 @@
       background: rgba(30, 41, 59, 0.7);
       border: 1px solid var(--border-glass);
       color: var(--text-main);
-      width: 36px;
       height: 36px;
+      min-width: 36px;
+      padding: 0 10px;
       border-radius: 10px;
       cursor: pointer;
-      display: grid;
-      place-items: center;
-      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 600;
       transition: all 0.2s ease;
     }
 
@@ -65,7 +68,6 @@
     .url-form {
       flex: 1;
       display: flex;
-      position: relative;
     }
 
     .url-input {
@@ -86,7 +88,6 @@
       box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
     }
 
-    /* Home Screen */
     .home-view {
       flex: 1;
       display: flex;
@@ -94,16 +95,14 @@
       align-items: center;
       justify-content: center;
       padding: 24px;
-      gap: 32px;
-      animation: fadeIn 0.4s ease;
+      gap: 30px;
+      animation: fadeIn 0.35s ease;
     }
 
-    .brand {
-      text-align: center;
-    }
+    .brand { text-align: center; }
 
     .brand h1 {
-      font-size: clamp(2.2rem, 5vw, 3.4rem);
+      font-size: clamp(2rem, 5vw, 3.2rem);
       font-weight: 800;
       letter-spacing: -0.03em;
       background: linear-gradient(135deg, #ffffff 0%, #60a5fa 100%);
@@ -188,8 +187,7 @@
       margin-top: 6px;
     }
 
-    /* Proxy Viewport */
-    #proxy-frame {
+    #viewport {
       display: none;
       flex: 1;
       width: 100%;
@@ -225,77 +223,86 @@
         type="text"
         id="top-url"
         class="url-input"
-        placeholder="Search or enter a URL (e.g. youtube.com)"
+        placeholder="Search resources or enter a link..."
         autocomplete="off"
       />
     </form>
 
-    <span class="status-pill" id="status-pill">Connecting...</span>
+    <span class="status-pill" id="status-pill">Loading...</span>
+    <button class="nav-btn" id="btn-cloak" title="Open in about:blank">Cloak</button>
     <button class="nav-btn" id="btn-fullscreen" title="Fullscreen">⛶</button>
   </header>
 
   <main class="home-view" id="home-view">
     <div class="brand">
-      <h1>Nebula Proxy</h1>
-      <p>Fast, encrypted Wisp + Ultraviolet browser routed through Render</p>
+      <h1>Study Portal</h1>
+      <p>Fast research workspace and resource viewer</p>
     </div>
 
     <form class="hero-search" id="hero-form">
       <input
         type="text"
         id="hero-url"
-        placeholder="Type a website or search DuckDuckGo..."
+        placeholder="Search or enter a web address..."
         autocomplete="off"
       />
-      <button type="submit">Go</button>
+      <button type="submit">Open</button>
     </form>
 
     <div class="shortcuts">
       <div class="card" data-url="https://www.youtube.com">
         <div>▶</div>
-        <span>YouTube</span>
+        <span>Videos</span>
       </div>
-      <div class="card" data-url="https://www.instagram.com">
+      <div class="card" data-url="https://www.instagram.com/accounts/login/">
         <div>◎</div>
-        <span>Instagram</span>
+        <span>Social</span>
       </div>
       <div class="card" data-url="https://poki.com">
-        <div>🎮</div>
-        <span>Poki Games</span>
+        <div>✦</div>
+        <span>Activities</span>
       </div>
       <div class="card" data-url="https://duckduckgo.com">
         <div>🔎</div>
-        <span>DuckDuckGo</span>
+        <span>Search</span>
       </div>
     </div>
   </main>
 
-  <iframe id="proxy-frame" allowfullscreen></iframe>
+  <iframe id="viewport" allowfullscreen></iframe>
 
   <script>
-    const frame = document.getElementById("proxy-frame");
+    const frame = document.getElementById("viewport");
     const homeView = document.getElementById("home-view");
     const topUrl = document.getElementById("top-url");
     const heroUrl = document.getElementById("hero-url");
     const statusPill = document.getElementById("status-pill");
 
-    const connection = new BareMux.BareMuxConnection("/baremux/worker.js");
-    const wispUrl =
+    const connection = new BareMux.BareMuxConnection("/mux/worker.js");
+    const syncUrl =
       (location.protocol === "https:" ? "wss://" : "ws://") +
       location.host +
-      "/wisp/";
+      "/sync/";
 
-    async function initProxy() {
-      try {
-        await navigator.serviceWorker.register("/uv/sw.js", {
-          scope: __uv$config.prefix,
-        });
-        await connection.setTransport("/epoxy/index.mjs", [{ wisp: wispUrl }]);
-        statusPill.textContent = "Wisp Ready";
-      } catch (err) {
-        console.error("Proxy init failed:", err);
-        statusPill.textContent = "Init Error";
-      }
+    let readyPromise = null;
+
+    async function initCore() {
+      if (readyPromise) return readyPromise;
+      readyPromise = (async () => {
+        try {
+          await navigator.serviceWorker.register("/core/worker.js", {
+            scope: __uv$config.prefix,
+          });
+          await navigator.serviceWorker.ready;
+          await connection.setTransport("/net/index.mjs", [{ wisp: syncUrl }]);
+          statusPill.textContent = "Online";
+        } catch (err) {
+          console.error("Init error:", err);
+          statusPill.textContent = "Error";
+          readyPromise = null;
+        }
+      })();
+      return readyPromise;
     }
 
     function formatInput(input) {
@@ -312,13 +319,15 @@
       const target = formatInput(rawInput);
       if (!target) return;
 
-      await initProxy();
-      const proxiedUrl = __uv$config.prefix + __uv$config.encodeUrl(target);
+      statusPill.textContent = "Connecting...";
+      await initCore();
+      const encoded = __uv$config.prefix + __uv$config.encodeUrl(target);
 
       homeView.style.display = "none";
       frame.style.display = "block";
-      frame.src = proxiedUrl;
+      frame.src = encoded;
       topUrl.value = target;
+      statusPill.textContent = "Online";
     }
 
     document.getElementById("top-form").addEventListener("submit", (e) => {
@@ -358,7 +367,25 @@
       if (frame.requestFullscreen) frame.requestFullscreen();
     });
 
-    initProxy();
+    // Opens the entire portal inside an about:blank tab
+    document.getElementById("btn-cloak").addEventListener("click", () => {
+      const win = window.open("about:blank", "_blank");
+      if (!win) return alert("Allow popups to open in about:blank.");
+      const doc = win.document;
+      doc.title = "Classes";
+      const link = doc.createElement("link");
+      link.rel = "icon";
+      link.href = "https://ssl.gstatic.com/classroom/favicon.png";
+      doc.head.appendChild(link);
+      const iframe = doc.createElement("iframe");
+      iframe.src = location.href;
+      iframe.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:none;";
+      doc.body.style.margin = "0";
+      doc.body.appendChild(iframe);
+      location.replace("https://classroom.google.com");
+    });
+
+    initCore();
   </script>
 </body>
 </html>
