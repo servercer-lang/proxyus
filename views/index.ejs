@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nebula Proxy</title>
+  <script src="/baremux/index.js"></script>
+  <script src="/uv/uv.bundle.js"></script>
+  <script src="/uv/uv.config.js"></script>
+  <style>
+    :root {
+      --bg-deep: #060b19;
+      --bg-panel: rgba(15, 23, 42, 0.72);
+      --border-glass: rgba(96, 165, 250, 0.22);
+      --accent: #3b82f6;
+      --accent-glow: rgba(59, 130, 246, 0.45);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 20% 20%, #0f1f44 0%, var(--bg-deep) 60%);
+      color: var(--text-main);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Browser Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-glass);
+      z-index: 20;
+    }
+
+    .nav-btn {
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid var(--border-glass);
+      color: var(--text-main);
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      background: var(--accent);
+      box-shadow: 0 0 14px var(--accent-glow);
+      transform: translateY(-1px);
+    }
+
+    .url-form {
+      flex: 1;
+      display: flex;
+      position: relative;
+    }
+
+    .url-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border-glass);
+      background: rgba(2, 6, 23, 0.75);
+      color: var(--text-main);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .url-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+    }
+
+    /* Home Screen */
+    .home-view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      gap: 32px;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .brand {
+      text-align: center;
+    }
+
+    .brand h1 {
+      font-size: clamp(2.2rem, 5vw, 3.4rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff 0%, #60a5fa 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand p {
+      color: var(--text-muted);
+      margin-top: 8px;
+      font-size: 15px;
+    }
+
+    .hero-search {
+      width: 100%;
+      max-width: 620px;
+      display: flex;
+      gap: 10px;
+      padding: 8px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glass);
+      border-radius: 18px;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .hero-search input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      font-size: 16px;
+      padding: 10px 14px;
+      outline: none;
+    }
+
+    .hero-search button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 0 22px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .hero-search button:hover {
+      background: #2563eb;
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    .shortcuts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 14px;
+      width: 100%;
+      max-width: 620px;
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glass);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      backdrop-filter: blur(12px);
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+      box-shadow: 0 10px 25px rgba(59, 130, 246, 0.2);
+    }
+
+    .card span {
+      display: block;
+      font-weight: 600;
+      font-size: 14px;
+      margin-top: 6px;
+    }
+
+    /* Proxy Viewport */
+    #proxy-frame {
+      display: none;
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #fff;
+    }
+
+    .status-pill {
+      font-size: 12px;
+      color: #60a5fa;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <button class="nav-btn" id="btn-home" title="Home">⌂</button>
+    <button class="nav-btn" id="btn-back" title="Back">←</button>
+    <button class="nav-btn" id="btn-forward" title="Forward">→</button>
+    <button class="nav-btn" id="btn-reload" title="Reload">↻</button>
+
+    <form class="url-form" id="top-form">
+      <input
+        type="text"
+        id="top-url"
+        class="url-input"
+        placeholder="Search or enter a URL (e.g. youtube.com)"
+        autocomplete="off"
+      />
+    </form>
+
+    <span class="status-pill" id="status-pill">Connecting...</span>
+    <button class="nav-btn" id="btn-fullscreen" title="Fullscreen">⛶</button>
+  </header>
+
+  <main class="home-view" id="home-view">
+    <div class="brand">
+      <h1>Nebula Proxy</h1>
+      <p>Fast, encrypted Wisp + Ultraviolet browser routed through Render</p>
+    </div>
+
+    <form class="hero-search" id="hero-form">
+      <input
+        type="text"
+        id="hero-url"
+        placeholder="Type a website or search DuckDuckGo..."
+        autocomplete="off"
+      />
+      <button type="submit">Go</button>
+    </form>
+
+    <div class="shortcuts">
+      <div class="card" data-url="https://www.youtube.com">
+        <div>▶</div>
+        <span>YouTube</span>
+      </div>
+      <div class="card" data-url="https://www.instagram.com">
+        <div>◎</div>
+        <span>Instagram</span>
+      </div>
+      <div class="card" data-url="https://poki.com">
+        <div>🎮</div>
+        <span>Poki Games</span>
+      </div>
+      <div class="card" data-url="https://duckduckgo.com">
+        <div>🔎</div>
+        <span>DuckDuckGo</span>
+      </div>
+    </div>
+  </main>
+
+  <iframe id="proxy-frame" allowfullscreen></iframe>
+
+  <script>
+    const frame = document.getElementById("proxy-frame");
+    const homeView = document.getElementById("home-view");
+    const topUrl = document.getElementById("top-url");
+    const heroUrl = document.getElementById("hero-url");
+    const statusPill = document.getElementById("status-pill");
+
+    const connection = new BareMux.BareMuxConnection("/baremux/worker.js");
+    const wispUrl =
+      (location.protocol === "https:" ? "wss://" : "ws://") +
+      location.host +
+      "/wisp/";
+
+    async function initProxy() {
+      try {
+        await navigator.serviceWorker.register("/uv/sw.js", {
+          scope: __uv$config.prefix,
+        });
+        await connection.setTransport("/epoxy/index.mjs", [{ wisp: wispUrl }]);
+        statusPill.textContent = "Wisp Ready";
+      } catch (err) {
+        console.error("Proxy init failed:", err);
+        statusPill.textContent = "Init Error";
+      }
+    }
+
+    function formatInput(input) {
+      const trimmed = input.trim();
+      if (!trimmed) return null;
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      if (trimmed.includes(".") && !trimmed.includes(" ")) {
+        return "https://" + trimmed;
+      }
+      return "https://duckduckgo.com/?q=" + encodeURIComponent(trimmed);
+    }
+
+    async function navigate(rawInput) {
+      const target = formatInput(rawInput);
+      if (!target) return;
+
+      await initProxy();
+      const proxiedUrl = __uv$config.prefix + __uv$config.encodeUrl(target);
+
+      homeView.style.display = "none";
+      frame.style.display = "block";
+      frame.src = proxiedUrl;
+      topUrl.value = target;
+    }
+
+    document.getElementById("top-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      navigate(topUrl.value);
+    });
+
+    document.getElementById("hero-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      navigate(heroUrl.value);
+    });
+
+    document.querySelectorAll(".card").forEach((card) => {
+      card.addEventListener("click", () => navigate(card.dataset.url));
+    });
+
+    document.getElementById("btn-home").addEventListener("click", () => {
+      frame.style.display = "none";
+      frame.src = "about:blank";
+      homeView.style.display = "flex";
+      topUrl.value = "";
+    });
+
+    document.getElementById("btn-back").addEventListener("click", () => {
+      try { frame.contentWindow.history.back(); } catch {}
+    });
+
+    document.getElementById("btn-forward").addEventListener("click", () => {
+      try { frame.contentWindow.history.forward(); } catch {}
+    });
+
+    document.getElementById("btn-reload").addEventListener("click", () => {
+      try { frame.contentWindow.location.reload(); } catch {}
+    });
+
+    document.getElementById("btn-fullscreen").addEventListener("click", () => {
+      if (frame.requestFullscreen) frame.requestFullscreen();
+    });
+
+    initProxy();
+  </script>
+</body>
+</html>
