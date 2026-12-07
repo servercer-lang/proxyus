@@ -269,7 +269,11 @@
     </div>
   </main>
 
-  <iframe id="viewport" allowfullscreen></iframe>
+  <iframe
+    id="viewport"
+    allow="autoplay; fullscreen; gamepad; pointer-lock; accelerometer; gyroscope; clipboard-read; clipboard-write"
+    allowfullscreen
+  ></iframe>
 
   <script>
     const frame = document.getElementById("viewport");
@@ -286,14 +290,25 @@
 
     let readyPromise = null;
 
+    async function waitForWorker(reg) {
+      if (reg.active) return;
+      const worker = reg.installing || reg.waiting;
+      if (!worker) return;
+      await new Promise((resolve) => {
+        worker.addEventListener("statechange", () => {
+          if (worker.state === "activated") resolve();
+        });
+      });
+    }
+
     async function initCore() {
       if (readyPromise) return readyPromise;
       readyPromise = (async () => {
         try {
-          await navigator.serviceWorker.register("/core/worker.js", {
+          const reg = await navigator.serviceWorker.register("/core/worker.js", {
             scope: __uv$config.prefix,
           });
-          await navigator.serviceWorker.ready;
+          await waitForWorker(reg);
           await connection.setTransport("/net/index.mjs", [{ wisp: syncUrl }]);
           statusPill.textContent = "Online";
         } catch (err) {
@@ -367,7 +382,6 @@
       if (frame.requestFullscreen) frame.requestFullscreen();
     });
 
-    // Opens the entire portal inside an about:blank tab
     document.getElementById("btn-cloak").addEventListener("click", () => {
       const win = window.open("about:blank", "_blank");
       if (!win) return alert("Allow popups to open in about:blank.");
