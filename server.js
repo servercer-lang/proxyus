@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { uvPath } from "@titaniumnetwork-dev/ultraviolet";
-import { epoxyPath } from "@mercuryworkshop/epoxy-transport";
+import { libcurlPath } from "@mercuryworkshop/libcurl-transport";
 import { baremuxPath } from "@mercuryworkshop/bare-mux/node";
 import { server as wisp } from "@mercuryworkshop/wisp-js/server";
 
@@ -14,10 +14,16 @@ const PORT = parseInt(process.env.PORT || "8080", 10);
 app.set("view engine", "ejs");
 app.set("views", join(__dirname, "views"));
 
+// Allow the Service Worker to control /core/view/ cleanly
+app.use("/core/", (req, res, next) => {
+  res.setHeader("Service-Worker-Allowed", "/");
+  next();
+});
+
 // Serve custom core files first, then library assets under neutral paths
 app.use("/core/", express.static(join(__dirname, "public/core")));
 app.use("/core/", express.static(uvPath));
-app.use("/net/", express.static(epoxyPath));
+app.use("/net/", express.static(libcurlPath));
 app.use("/mux/", express.static(baremuxPath));
 
 app.get("/", (req, res) => {

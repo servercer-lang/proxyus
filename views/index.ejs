@@ -262,7 +262,7 @@
         <div>✦</div>
         <span>Activities</span>
       </div>
-      <div class="card" data-url="https://duckduckgo.com">
+      <div class="card" data-url="https://search.brave.com">
         <div>🔎</div>
         <span>Search</span>
       </div>
@@ -327,7 +327,7 @@
       if (trimmed.includes(".") && !trimmed.includes(" ")) {
         return "https://" + trimmed;
       }
-      return "https://duckduckgo.com/?q=" + encodeURIComponent(trimmed);
+      return "https://search.brave.com/search?q=" + encodeURIComponent(trimmed);
     }
 
     async function navigate(rawInput) {
